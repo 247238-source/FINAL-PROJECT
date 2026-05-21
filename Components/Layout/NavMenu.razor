@@ -1,0 +1,45 @@
+﻿@inject CafeManagementSystem.Services.CafeService CafeSvc
+@implements IDisposable
+
+<nav class="navbar navbar-expand-md navbar-dark shadow px-4"
+     style="transition: background-color 0.3s ease-in-out; background-color: @(CafeSvc.IsDarkMode ? "#1B0E0A" : "#4A3525"); min-height: 65px;">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold d-flex align-items-center" href="" style="font-family: 'Georgia', serif; font-size: 1.3rem;">
+            ☕ Café Management System
+        </a>
+
+        <div class="navbar-nav ms-auto d-flex flex-row gap-3">
+            <NavLink class="nav-link px-3 rounded-2 text-white d-flex align-items-center" href="cafemenu" style="transition: 0.2s;">
+                <span class="bi bi-list-stars me-2" aria-hidden="true"></span> Menu
+            </NavLink>
+
+            <NavLink class="nav-link px-3 rounded-2 text-white d-flex align-items-center" href="orders" style="transition: 0.2s;">
+                <span class="bi bi-receipt me-2" aria-hidden="true"></span> Orders
+            </NavLink>
+
+            <NavLink class="nav-link px-3 rounded-2 text-white d-flex align-items-center" href="dashboard" style="transition: 0.2s;">
+                <span class="bi bi-speedometer2" aria-hidden="true"></span> Dashboard
+            </NavLink>
+        </div>
+    </div>
+</nav>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Subscribe to the global theme tracker delegate so the top bar forces a redraw when clicked
+        CafeSvc.OnThemeChanged += RefreshNavbarLayout;
+    }
+
+    private void RefreshNavbarLayout()
+    {
+        // Enforce asynchronous state checking to refresh UI layout threads safely
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        // Clean up memory links when navigating away to prevent event listener leak compilation faults
+        CafeSvc.OnThemeChanged -= RefreshNavbarLayout;
+    }
+}

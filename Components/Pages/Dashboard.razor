@@ -1,0 +1,107 @@
+﻿@page "/dashboard"
+@rendermode InteractiveServer
+
+@using CafeManagementSystem.Models
+@using CafeManagementSystem.Services
+@inject CafeService cafeService
+
+@if (cafeService.CurrentRole == "Customer")
+{
+    <div class="container mt-5 p-5 text-center bg-white rounded-4 shadow-sm border border-danger">
+        <span style="font-size: 4rem;">🛑</span>
+        <h2 class="text-danger fw-bold mt-3">Restricted Area</h2>
+        <p class="text-muted">You are currently logged in as a <strong>Customer</strong>. Financial dashboards are strictly for Managers.</p>
+        <a href="/" class="btn btn-dark rounded-pill px-4 mt-3">Return to Menu</a>
+    </div>
+}
+else
+{
+    <div class="container mt-4 mb-5 p-4 rounded-4" style="background-color: @(cafeService.IsDarkMode ? "#231510" : "transparent"); transition: all 0.3s ease;">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom" style="@(cafeService.IsDarkMode ? "border-color: #4A3525 !important;" : "")">
+            <h2 style="font-family: 'Georgia', serif; font-weight: bold; letter-spacing: -0.5px; color: @(cafeService.IsDarkMode ? "#E6DFD3" : "#6F4E37");">
+                📊 Manager's Analytics Dashboard
+            </h2>
+
+            <button class="btn btn-sm btn-outline-danger fw-bold px-3 rounded-pill shadow-sm text-uppercase font-monospace" style="font-size: 0.75rem; transition: all 0.2s;" @onclick="ClearHistoryLog" disabled="@(cafeService.OrderHistory.Count == 0)">
+                🗑️ Clear Shift Logs
+            </button>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-6">
+                <div class="card p-4 text-white text-center border-0 shadow" style="background: linear-gradient(135deg, #6F4E37 0%, #4A3525 100%); border-radius: 16px;">
+                    <h6 class="text-uppercase fw-semibold font-monospace tracking-wider opacity-75 mb-2" style="font-size: 0.8rem;">Total Revenue Collected</h6>
+                    <h1 class="fw-bold mb-0 display-5 font-monospace">$@CalculateTotalRevenue().ToString("F2")</h1>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card p-4 text-center shadow-sm border-0" style="background-color: @(cafeService.IsDarkMode ? "#32221A" : "#fff"); border-radius: 16px; transition: all 0.3s ease;">
+                    <h6 class="text-uppercase fw-bold font-monospace tracking-wider text-muted mb-2" style="font-size: 0.8rem;">Archived Receipts Count</h6>
+                    <h1 class="fw-bold mb-0 display-5 font-monospace" style="color: @(cafeService.IsDarkMode ? "#E6DFD3" : "#4A3525");">@cafeService.OrderHistory.Count</h1>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span style="font-size: 1.25rem;">📜</span>
+            <h5 class="fw-bold mb-0" style="color: @(cafeService.IsDarkMode ? "#fff" : "#212529");">Shift Transaction Audit Logs</h5>
+        </div>
+
+        @if (cafeService.OrderHistory.Count == 0)
+        {
+            <div class="card p-5 text-center border-0 shadow-sm rounded-4" style="background-color: @(cafeService.IsDarkMode ? "#32221A" : "#fdfbf7"); border: 1px dashed @(cafeService.IsDarkMode ? "#4A3525" : "#e6dfd3") !important; transition: all 0.3s ease;">
+                <div class="py-4">
+                    <span style="font-size: 2.5rem; filter: grayscale(0.2);">📭</span>
+                    <h6 class="mt-3 fw-bold" style="color: @(cafeService.IsDarkMode ? "#fff" : "#212529");">System Ledger Empty</h6>
+                    <p class="text-muted small mx-auto mb-0" style="max-width: 320px;">
+                        No past transactions have been recorded yet. Completed kitchen tickets will manifest here as permanent audit records.
+                    </p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card shadow border-0 rounded-4 overflow-hidden">
+                <div class="table-responsive mb-0">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead style="background-color: #2c1d11; color: #fff;">
+                            <tr>
+                                <th class="ps-4 py-3 font-monospace text-muted text-uppercase" style="font-size: 0.7rem;">Receipt ID</th>
+                                <th class="py-3 font-monospace text-muted text-uppercase" style="font-size: 0.7rem;">Timestamp</th>
+                                <th class="py-3 font-monospace text-muted text-uppercase" style="font-size: 0.7rem;">Customer</th>
+                                <th class="py-3 font-monospace text-muted text-uppercase" style="font-size: 0.7rem;">Items Logged</th>
+                                <th class="text-end pe-4 py-3 font-monospace text-muted text-uppercase" style="font-size: 0.7rem;">Paid Total</th>
+                            </tr>
+                        </thead>
+                        <tbody style="@(cafeService.IsDarkMode ? "background-color: #32221A; color: #fff;" : "background-color: #fff;")">
+                            @foreach (var historicalOrder in cafeService.OrderHistory)
+                            {
+                                <tr style="border-bottom: 1px solid @(cafeService.IsDarkMode ? "#4A3525" : "#f0eee9");">
+                                    <td class="ps-4 text-muted fw-bold font-monospace">#@historicalOrder.Id</td>
+                                    <td class="small text-secondary font-monospace">@historicalOrder.CompletedAt.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                                    <td class="fw-semibold" style="color: @(cafeService.IsDarkMode ? "#E6DFD3" : "inherit");">@historicalOrder.CustomerName</td>
+                                    <td><span class="badge px-3 py-2 @(cafeService.IsDarkMode ? "bg-brown text-white" : "text-dark bg-light border") fw-semibold" style="border-radius: 6px;">☕ @historicalOrder.ItemName <span class="@(cafeService.IsDarkMode ? "text-warning" : "text-muted") ms-1">x@(historicalOrder.Quantity)</span></span></td>
+                                    <td class="pe-4 text-end text-success fw-bold font-monospace" style="font-size: 1.05rem;">$@historicalOrder.TotalPrice.ToString("F2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private decimal CalculateTotalRevenue()
+    {
+        decimal sum = 0;
+        foreach (var pastOrder in cafeService.OrderHistory) sum += pastOrder.TotalPrice;
+        return sum;
+    }
+
+    private void ClearHistoryLog()
+    {
+        cafeService.OrderHistory.Clear();
+    }
+}

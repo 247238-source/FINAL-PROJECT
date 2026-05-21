@@ -1,0 +1,89 @@
+﻿@page "/orders"
+@rendermode InteractiveServer
+
+@using CafeManagementSystem.Models
+@using CafeManagementSystem.Services
+@inject CafeService cafeService
+
+@if (cafeService.CurrentRole == "Customer")
+{
+    <div class="container mt-5 p-5 text-center bg-white rounded-4 shadow-sm border border-danger">
+        <span style="font-size: 4rem;">🚫</span>
+        <h2 class="text-danger fw-bold mt-3">Access Denied</h2>
+        <p class="text-muted">You are currently logged in as a <strong>Customer</strong>. Only Managers and Staff can view the kitchen queue.</p>
+        <a href="/" class="btn btn-dark rounded-pill px-4 mt-3">Return to Menu</a>
+    </div>
+}
+else
+{
+    <div class="container mt-4 mb-5 p-4 rounded-4" style="background-color: @(cafeService.IsDarkMode ? "#231510" : "transparent"); transition: all 0.3s ease;">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom" style="@(cafeService.IsDarkMode ? "border-color: #4A3525 !important;" : "")">
+            <h2 style="font-family: 'Georgia', serif; font-weight: bold; letter-spacing: -0.5px; color: @(cafeService.IsDarkMode ? "#E6DFD3" : "#6F4E37");">
+                📋 Active Kitchen Queue
+            </h2>
+            <span class="badge @(cafeService.IsDarkMode ? "bg-warning text-dark" : "bg-dark") fs-6 rounded-pill px-3 py-2 font-monospace shadow-sm">
+                Orders Pending: @cafeService.Orders.Count
+            </span>
+        </div>
+
+        @if (cafeService.Orders.Count == 0)
+        {
+            <div class="card p-5 text-center border-0 shadow-sm rounded-4" style="background-color: @(cafeService.IsDarkMode ? "#32221A" : "#fdfbf7"); border: 1px dashed @(cafeService.IsDarkMode ? "#4A3525" : "#e6dfd3") !important; transition: all 0.3s ease;">
+                <div class="py-4">
+                    <span style="font-size: 3rem; filter: grayscale(0.2);">✨</span>
+                    <h5 class="mt-3 fw-bold" style="color: @(cafeService.IsDarkMode ? "#fff" : "#212529");">Kitchen Queue is Clear</h5>
+                    <p class="text-muted small mx-auto mb-0" style="max-width: 320px;">
+                        All customer orders have been fulfilled! New incoming tickets will appear here automatically.
+                    </p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card shadow border-0 rounded-4 overflow-hidden">
+                <div class="table-responsive mb-0">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead style="background-color: #2c1d11; color: #fff;">
+                            <tr>
+                                <th class="ps-4 py-3 font-monospace text-muted text-uppercase" style="font-size: 0.75rem;">Ticket ID</th>
+                                <th class="py-3 font-monospace text-muted text-uppercase" style="font-size: 0.75rem;">Customer Name</th>
+                                <th class="py-3 font-monospace text-muted text-uppercase" style="font-size: 0.75rem;">Order Details</th>
+                                <th class="py-3 font-monospace text-muted text-uppercase" style="font-size: 0.75rem;">Qty</th>
+                                <th class="text-end py-3 font-monospace text-muted text-uppercase" style="font-size: 0.75rem;">Total</th>
+                                <th class="text-center pe-4 py-3 font-monospace text-muted text-uppercase" style="font-size: 0.75rem;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody style="@(cafeService.IsDarkMode ? "background-color: #32221A; color: #fff;" : "background-color: #fff;")">
+                            @foreach (var order in cafeService.Orders)
+                            {
+                                <tr style="border-bottom: 1px solid @(cafeService.IsDarkMode ? "#4A3525" : "#f0eee9");">
+                                    <td class="ps-4 text-muted fw-bold font-monospace">#@order.Id</td>
+                                    <td class="fw-bold" style="font-size: 1.1rem; color: @(cafeService.IsDarkMode ? "#E6DFD3" : "inherit");">@order.CustomerName</td>
+                                    <td><span class="badge @(cafeService.IsDarkMode ? "bg-brown" : "bg-light text-dark border") px-3 py-2 shadow-sm" style="font-size: 0.9rem;">☕ @order.ItemName</span></td>
+                                    <td class="fw-bold font-monospace" style="font-size: 1.05rem; color: @(cafeService.IsDarkMode ? "#E6DFD3" : "#212529");">@order.Quantity</td>
+                                    <td class="text-end text-success fw-bold font-monospace" style="font-size: 1.05rem;">$@order.TotalPrice.ToString("F2")</td>
+                                    <td class="pe-4 text-center">
+                                        <button class="btn btn-sm btn-success rounded-pill px-4 shadow-sm fw-bold" @onclick="() => ServeAndArchiveOrder(order.Id)">✓ Serve</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    void ServeAndArchiveOrder(int orderId)
+    {
+        var targetOrder = cafeService.Orders.FirstOrDefault(o => o.Id == orderId);
+        if (targetOrder != null)
+        {
+            targetOrder.CompletedAt = DateTime.Now;
+            cafeService.OrderHistory.Add(targetOrder);
+            cafeService.Orders.Remove(targetOrder);
+        }
+    }
+}

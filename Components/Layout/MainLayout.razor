@@ -1,0 +1,39 @@
+﻿@inherits LayoutComponentBase
+@inject CafeManagementSystem.Services.CafeService CafeSvc
+@implements IDisposable
+
+<style>
+    /* Full dark mode body fix */
+    html, body {
+        background-color: @(CafeSvc.IsDarkMode ? "#160d08" : "#f4f1ea") !important;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        transition: background-color 0.4s ease;
+    }
+</style>
+
+<NavMenu />
+
+<div class="container-fluid px-md-4 py-3">
+    <main role="main">
+        @Body
+    </main>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        CafeSvc.OnThemeChanged += RefreshThemeState;
+    }
+
+    private void RefreshThemeState()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        CafeSvc.OnThemeChanged -= RefreshThemeState;
+    }
+}
